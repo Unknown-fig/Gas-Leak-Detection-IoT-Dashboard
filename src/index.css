@@ -1,0 +1,199 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+  }
+
+  body {
+    @apply bg-slate-950 text-slate-100 font-sans;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Enforce tabular figures across all monospaced live telemetry */
+.tabular-nums,
+.font-mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Custom Industrial Scrollbars */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ==========================================================================
+   Utilitarian SCADA / Industrial Surface Panels
+   Grounded, solid surfaces with crisp 1px borders — zero neon glow or blur
+   ========================================================================== */
+.scada-panel {
+  background-color: #0f172a;
+  border: 1px solid #1e293b;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.scada-panel-elevated {
+  background-color: #131d31;
+  border: 1px solid #334155;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.scada-panel-inset {
+  background-color: #090e17;
+  border: 1px solid #1e293b;
+  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+.scada-divider {
+  border-color: #1e293b;
+}
+
+/* Legacy class compatibility aliases mapping to solid matte surfaces */
+.glass-panel {
+  background-color: #0f172a !important;
+  border: 1px solid #1e293b !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4) !important;
+}
+
+.glass-panel-subtle {
+  background-color: #0b111e !important;
+  border: 1px solid #1e293b !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Purged neon glows — mapped to solid, flat industrial borders */
+.glow-emerald {
+  box-shadow: none !important;
+  border-color: #059669 !important;
+}
+
+.glow-amber {
+  box-shadow: none !important;
+  border-color: #d97706 !important;
+}
+
+.glow-rose {
+  box-shadow: none !important;
+  border-color: #e11d48 !important;
+}
+
+/* High-Contrast Functional Strobing Crimson Alarm (Only on Critical >= 650 PPM) */
+@keyframes scada-critical-flash {
+  0%, 100% {
+    background-color: #e11d48;
+    color: #ffffff;
+  }
+  50% {
+    background-color: #881337;
+    color: #fecdd3;
+  }
+}
+
+.safety-crimson-strobe {
+  animation: scada-critical-flash 0.85s infinite ease-in-out;
+}
+
+.emergency-alarm-active {
+  border-color: #e11d48 !important;
+}
+
+/* ATM Pin Pad Shake Animation on Error */
+@keyframes pin-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-8px);
+  }
+  40%, 80% {
+    transform: translateX(8px);
+  }
+}
+
+.animate-pin-shake {
+  animation: pin-shake 0.3s ease-in-out;
+}
+
+/* Animated SVG Pipe Fluid Lines */
+@keyframes pipeFlow {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-pipe-flow {
+  animation: pipeFlow 0.9s linear infinite;
+}
+
+/* Print Stylesheet for Official Industrial Incident Inspection Report */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11pt !important;
+  }
+
+  .no-print,
+  header,
+  footer,
+  .critical-modal-overlay,
+  .simulator-drawer,
+  button:not(.print-include) {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .scada-panel,
+  .glass-panel {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    color: #0f172a !important;
+    break-inside: avoid;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    color: #0f172a !important;
+  }
+
+  th, td {
+    border: 1px solid #cbd5e1 !important;
+    padding: 6px 8px !important;
+    color: #0f172a !important;
+  }
+
+  th {
+    background-color: #f1f5f9 !important;
+    font-weight: 700 !important;
+  }
+}
