@@ -10,6 +10,8 @@ export type TransportMode = 'MQTT_WSS' | 'LOCAL_REST';
 
 export type PowerSource = 'MAINS' | 'BATTERY';
 
+export type BuzzerToneMode = 'AUTO' | 'SIREN' | 'PULSE' | 'STEADY' | 'MUTE';
+
 export interface GasReading {
   ppm: number;
   adcRaw: number; // 12-bit raw analog count (0 - 4095) on GPIO 34

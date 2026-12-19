@@ -42,55 +42,53 @@ export const HardwareSimulatorPanel: React.FC = () => {
 
   return (
     <>
-      {/* Floating Edge Tab Handle (visible when closed, non-obtrusive) */}
+      {/* Floating Edge Tab Handle */}
       {!isSimulatorOpen && (
         <button
           onClick={() => setIsSimulatorOpen(true)}
-          className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-slate-900/90 hover:bg-slate-850 border-l border-y border-cyan-500/50 py-3.5 px-2 rounded-l-2xl shadow-2xl flex flex-col items-center gap-1.5 text-cyan-400 hover:text-cyan-300 transition-all group no-print cursor-pointer"
+          className="fixed right-0 top-1/2 -translate-y-1/2 z-40 bg-white hover:bg-[#F3F2EE] border-l border-y border-[#D8D5CE] py-3.5 px-2 rounded-l-lg flex flex-col items-center gap-1.5 text-[#0A0A0A] shadow-sm transition-colors group no-print cursor-pointer"
           title="Open Hardware Simulator Drawer"
         >
           <SlidersHorizontal className="w-4 h-4 group-hover:rotate-45 transition-transform" />
-          <span className="text-[10px] font-mono font-bold tracking-widest [writing-mode:vertical-rl] rotate-180 uppercase text-slate-300">
+          <span className="text-[10px] font-mono font-bold tracking-widest [writing-mode:vertical-rl] rotate-180 uppercase text-[#0A0A0A]">
             SIMULATOR
           </span>
         </button>
       )}
 
-      {/* Slide-over Side Drawer & Backdrop Overlay */}
+      {/* Slide-over Side Drawer */}
       {isSimulatorOpen && (
         <div className="fixed inset-0 z-50 overflow-hidden no-print simulator-drawer">
-          {/* Backdrop */}
           <div
             onClick={() => setIsSimulatorOpen(false)}
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity animate-fadeIn"
+            className="fixed inset-0 bg-[#0A0A0A]/45 transition-opacity animate-fadeIn"
           />
 
-          {/* Slide-over Drawer from Right */}
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-md sm:max-w-lg bg-slate-950/95 border-l border-cyan-500/30 shadow-2xl shadow-cyan-950/90 backdrop-blur-2xl flex flex-col h-full animate-slideInRight">
+            <div className="w-screen max-w-md sm:max-w-lg bg-[#F8F7F4] border-l border-[#E5E3DD] flex flex-col h-full animate-slideInRight shadow-2xl">
               
               {/* Drawer Header */}
-              <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+              <div className="p-5 border-b border-[#E5E3DD] bg-white flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">
-                    <SlidersHorizontal className="w-5 h-5 animate-pulse" />
+                  <div className="p-2 rounded-lg bg-[#F8F7F4] text-[#0A0A0A] border border-[#E5E3DD]">
+                    <SlidersHorizontal className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="font-display font-bold text-slate-100 text-base sm:text-lg flex items-center gap-2">
+                    <h3 className="font-mono font-bold text-[#0A0A0A] text-base flex items-center gap-2">
                       Hardware Test Rig
-                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">
-                        SLIDE-OVER DRAWER
+                      <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#F3F2EE] text-neutral-700 border border-[#E5E3DD]">
+                        DRAWER
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Simulate LPG spikes, network dropouts, and thermal drift
+                    <p className="text-xs font-mono text-neutral-500">
+                      Simulate LPG spikes, dropouts, and drift
                     </p>
                   </div>
                 </div>
 
                 <button
                   onClick={() => setIsSimulatorOpen(false)}
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+                  className="p-2 rounded-lg text-neutral-500 hover:text-[#0A0A0A] hover:bg-[#F3F2EE] transition-colors"
                   title="Close Drawer"
                 >
                   <X className="w-5 h-5" />
@@ -98,27 +96,27 @@ export const HardwareSimulatorPanel: React.FC = () => {
               </div>
 
               {/* Drawer Scrollable Content */}
-              <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs font-sans">
+              <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs font-mono">
                 
-                {/* 1. Live MQTT Stream Toggle */}
-                <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+                {/* 1. Live Stream Toggle */}
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E3DD] flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+                    <div className="text-xs font-semibold text-[#0A0A0A] flex items-center gap-1.5">
                       <span>Simulate Brownian Drift Stream</span>
-                      <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                      {isLiveStreaming && <span className="w-2 h-2 rounded-full bg-[#0A0A0A] animate-ping"></span>}
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      Ticks gas sensor readings & drift every 2.0s
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Ticks gas sensor readings every 2.0s
                     </p>
                   </div>
 
                   <button
                     onClick={toggleLiveStreaming}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition-all",
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border",
                       isLiveStreaming
-                        ? "bg-emerald-600 text-white shadow-sm shadow-emerald-950"
-                        : "bg-slate-800 text-slate-400 border border-slate-700"
+                        ? "bg-[#0A0A0A] text-white border-[#0A0A0A]"
+                        : "bg-[#F8F7F4] text-neutral-600 border-[#D8D5CE] hover:text-[#0A0A0A]"
                     )}
                   >
                     {isLiveStreaming ? (
@@ -135,14 +133,14 @@ export const HardwareSimulatorPanel: React.FC = () => {
                   </button>
                 </div>
 
-                {/* 2. Manual PPM Slider (0 - 2000 PPM) */}
-                <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
+                {/* 2. Manual PPM Slider */}
+                <div className="p-4 rounded-lg bg-white border border-[#E5E3DD]">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                      <Flame className="w-4 h-4 text-amber-400" />
-                      Manual LPG Concentration Slider
+                    <label className="text-xs font-semibold text-[#0A0A0A] flex items-center gap-1.5">
+                      <Flame className="w-4 h-4 text-neutral-600" />
+                      Manual LPG Slider
                     </label>
-                    <span className="font-mono text-sm font-extrabold text-cyan-300">
+                    <span className="font-mono text-sm font-bold text-[#0A0A0A] tabular-nums">
                       {gasReading.ppm} PPM
                     </span>
                   </div>
@@ -154,50 +152,51 @@ export const HardwareSimulatorPanel: React.FC = () => {
                     step={10}
                     value={gasReading.ppm}
                     onChange={(e) => setManualPpm(Number(e.target.value))}
-                    className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                    className="w-full h-2 bg-[#E5E3DD] rounded-lg appearance-none cursor-pointer accent-[#0A0A0A]"
                   />
 
-                  <div className="flex justify-between text-[10px] font-mono text-slate-400 mt-1.5">
-                    <span className="text-emerald-400">0 Safe</span>
-                    <span className="text-amber-400 font-semibold">250 Warn</span>
-                    <span className="text-rose-400 font-bold">650 Auto-Trip</span>
-                    <span className="text-slate-400">2000 Peak</span>
+                  <div className="flex justify-between text-[10px] font-mono text-neutral-500 mt-1.5">
+                    <span>0 Safe</span>
+                    <span>250 Warn</span>
+                    <span className="text-[#0A0A0A] font-bold">650 Auto-Trip</span>
+                    <span>2000 Peak</span>
                   </div>
                 </div>
 
                 {/* 3. Quick Scenario Presets */}
                 <div className="space-y-2">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 block font-semibold">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-neutral-500 block font-semibold">
                     Quick Hazard Presets:
                   </span>
 
                   <div className="grid grid-cols-2 gap-2">
                     {SIMULATOR_PRESETS.map((preset) => {
                       const isCurrent = Math.abs(gasReading.ppm - preset.ppm) < 25;
-                      const isCrit = preset.hazardLevel === 'CRITICAL';
-                      const isWarn = preset.hazardLevel === 'WARNING';
 
                       return (
                         <button
                           key={preset.id}
                           onClick={() => applyPreset(preset)}
                           className={cn(
-                            "p-2.5 rounded-xl border text-left transition-all relative",
+                            "p-2.5 rounded-lg border text-left transition-colors relative",
                             isCurrent
-                              ? "border-cyan-400 bg-cyan-950/40 text-cyan-200 shadow-sm shadow-cyan-950"
-                              : "border-slate-800 bg-slate-900/60 hover:bg-slate-850 hover:border-slate-700 text-slate-300"
+                              ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+                              : "border-[#E5E3DD] bg-white hover:bg-[#F3F2EE] hover:border-[#D8D5CE] text-[#0A0A0A]"
                           )}
                         >
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-1">
                             <span className="text-xs font-semibold">{preset.label}</span>
                             <span className={cn(
-                              "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded",
-                              isCrit ? "text-rose-400 bg-rose-950/60" : isWarn ? "text-amber-400 bg-amber-950/60" : "text-emerald-400 bg-emerald-950/60"
+                              "text-[10px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0",
+                              isCurrent ? "bg-white text-[#0A0A0A]" : "bg-[#F8F7F4] text-[#0A0A0A] border border-[#E5E3DD]"
                             )}>
                               {preset.ppm} PPM
                             </span>
                           </div>
-                          <p className="text-[10px] text-slate-400 mt-1 line-clamp-1">
+                          <p className={cn(
+                            "text-[10px] mt-1 line-clamp-1",
+                            isCurrent ? "text-neutral-300" : "text-neutral-500"
+                          )}>
                             {preset.description}
                           </p>
                         </button>
@@ -207,14 +206,14 @@ export const HardwareSimulatorPanel: React.FC = () => {
                 </div>
 
                 {/* 4. Sensor Warm-Up Simulation */}
-                <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E3DD] flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                      <Hourglass className="w-3.5 h-3.5 text-amber-400" />
+                    <div className="text-xs font-semibold text-[#0A0A0A] flex items-center gap-1.5">
+                      <Hourglass className="w-3.5 h-3.5 text-neutral-500" />
                       <span>Simulate Sensor Warm-Up (30s)</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">
-                      {isWarmingUp ? `Thermal baseline stabilizing... ${device.warmup.warmupSecondsRemaining}s` : 'Tests heater coil baseline stabilization'}
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      {isWarmingUp ? `Stabilizing... ${device.warmup.warmupSecondsRemaining}s` : 'Tests heater baseline stabilization'}
                     </p>
                   </div>
 
@@ -222,29 +221,29 @@ export const HardwareSimulatorPanel: React.FC = () => {
                     onClick={triggerSensorWarmup}
                     disabled={isWarmingUp}
                     className={cn(
-                      "px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition-all",
+                      "px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-colors border",
                       isWarmingUp
-                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse cursor-not-allowed"
-                        : "bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 active:scale-95"
+                        ? "bg-[#0A0A0A] text-white border-[#0A0A0A] animate-pulse cursor-not-allowed"
+                        : "bg-[#F8F7F4] hover:bg-[#F3F2EE] text-[#0A0A0A] border-[#D8D5CE]"
                     )}
                   >
                     {isWarmingUp ? `${device.warmup.warmupSecondsRemaining}s` : 'START'}
                   </button>
                 </div>
 
-                {/* 5. Ambient Telemetry Simulation Sliders */}
-                <div className="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2.5">
-                  <span className="text-[11px] font-mono uppercase text-slate-400 block font-semibold">
-                    Ambient Temperature & Humidity Overrides
+                {/* 5. Ambient Overrides */}
+                <div className="p-3.5 rounded-lg bg-white border border-[#E5E3DD] space-y-2.5">
+                  <span className="text-[11px] font-mono uppercase text-neutral-500 block font-semibold">
+                    Ambient Overrides
                   </span>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="text-slate-300 flex items-center gap-1">
-                          <Thermometer className="w-3.5 h-3.5 text-orange-400" /> Temp
+                        <span className="text-neutral-700 flex items-center gap-1">
+                          <Thermometer className="w-3.5 h-3.5 text-neutral-500" /> Temp
                         </span>
-                        <span className="font-mono text-cyan-300 font-bold">{env.temperature.toFixed(1)}°C</span>
+                        <span className="font-mono text-[#0A0A0A] font-bold tabular-nums">{env.temperature.toFixed(1)}°C</span>
                       </div>
                       <input
                         type="range"
@@ -253,16 +252,16 @@ export const HardwareSimulatorPanel: React.FC = () => {
                         step={0.5}
                         value={env.temperature}
                         onChange={(e) => setSimulatedTemperature(Number(e.target.value))}
-                        className="w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-orange-400"
+                        className="w-full h-1.5 bg-[#E5E3DD] rounded appearance-none cursor-pointer accent-[#0A0A0A]"
                       />
                     </div>
 
                     <div>
                       <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="text-slate-300 flex items-center gap-1">
-                          <Droplets className="w-3.5 h-3.5 text-cyan-400" /> Humidity
+                        <span className="text-neutral-700 flex items-center gap-1">
+                          <Droplets className="w-3.5 h-3.5 text-neutral-500" /> Humidity
                         </span>
-                        <span className="font-mono text-cyan-300 font-bold">{env.humidity.toFixed(0)}%</span>
+                        <span className="font-mono text-[#0A0A0A] font-bold tabular-nums">{env.humidity.toFixed(0)}%</span>
                       </div>
                       <input
                         type="range"
@@ -271,66 +270,62 @@ export const HardwareSimulatorPanel: React.FC = () => {
                         step={1}
                         value={env.humidity}
                         onChange={(e) => setSimulatedHumidity(Number(e.target.value))}
-                        className="w-full h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-400"
+                        className="w-full h-1.5 bg-[#E5E3DD] rounded appearance-none cursor-pointer accent-[#0A0A0A]"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* 6. Hardware Connectivity & Protocol Overrides */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
-                  
-                  {/* Simulate Offline / Online */}
+                {/* 6. Connectivity Overrides */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E5E3DD]">
                   <button
                     onClick={toggleConnectionStatus}
                     className={cn(
-                      "p-3 rounded-xl border text-xs font-mono flex items-center justify-center gap-2 transition-all",
+                      "p-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-2 transition-colors",
                       device.connectionStatus === 'ONLINE'
-                        ? "bg-slate-900 border-slate-700 text-slate-300 hover:text-rose-300"
-                        : "bg-rose-950/40 border-rose-800 text-rose-300"
+                        ? "bg-white border-[#D8D5CE] text-[#0A0A0A] hover:bg-[#F3F2EE]"
+                        : "bg-[#0A0A0A] border-[#0A0A0A] text-white font-bold"
                     )}
                   >
                     {device.connectionStatus === 'ONLINE' ? (
                       <>
-                        <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                        <Wifi className="w-3.5 h-3.5" />
                         <span>Simulate Disconnect</span>
                       </>
                     ) : (
                       <>
-                        <WifiOff className="w-3.5 h-3.5 text-rose-400" />
+                        <WifiOff className="w-3.5 h-3.5" />
                         <span>Reconnect Node</span>
                       </>
                     )}
                   </button>
 
-                  {/* Toggle Transport Mode */}
                   <button
                     onClick={toggleTransportMode}
-                    className="p-3 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-mono flex items-center justify-center gap-2 transition-all"
+                    className="p-3 rounded-lg border border-[#D8D5CE] bg-white hover:bg-[#F3F2EE] text-[#0A0A0A] text-xs font-mono flex items-center justify-center gap-2 transition-colors"
                   >
-                    <Server className="w-3.5 h-3.5 text-cyan-400" />
+                    <Server className="w-3.5 h-3.5 text-neutral-500" />
                     <span>{transportMode === 'MQTT_WSS' ? 'Switch REST IP' : 'Switch MQTT'}</span>
                   </button>
-
                 </div>
 
-                {/* 7. Quick Valve Reset / Toggle */}
+                {/* 7. Quick Valve Authorization */}
                 <button
                   onClick={() => requestValveAction(valve.status === 'OPEN' ? 'CLOSED' : 'OPEN')}
-                  className="w-full p-3 rounded-xl border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 text-xs font-mono flex items-center justify-center gap-2 transition-all"
+                  className="w-full p-3 rounded-lg border border-[#D8D5CE] bg-white hover:bg-[#F3F2EE] text-[#0A0A0A] text-xs font-mono flex items-center justify-center gap-2 transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-cyan-400" />
+                  <RotateCcw className="w-3.5 h-3.5 text-neutral-500" />
                   <span>Toggle Valve Authorization Modal</span>
                 </button>
 
               </div>
 
               {/* Drawer Footer */}
-              <div className="p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                <span>ESP32 Hardware Simulation Engine</span>
+              <div className="p-4 border-t border-[#E5E3DD] bg-white flex items-center justify-between text-[11px] font-mono text-neutral-500">
+                <span>Hardware Simulation Engine</span>
                 <button
                   onClick={() => setIsSimulatorOpen(false)}
-                  className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-semibold"
+                  className="text-[#0A0A0A] hover:text-neutral-600 flex items-center gap-1 font-semibold"
                 >
                   <span>Close Drawer</span>
                   <ChevronRight className="w-4 h-4" />

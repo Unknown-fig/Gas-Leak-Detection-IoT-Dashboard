@@ -25,7 +25,6 @@ export const SecurityPinModal: React.FC = () => {
   const isLockedOut = lockoutSeconds > 0;
   const isOpening = securityModal.targetAction === 'OPEN';
 
-  // Handle Countdown Lockout Timer
   useEffect(() => {
     if (lockoutSeconds <= 0) return;
 
@@ -107,7 +106,6 @@ export const SecurityPinModal: React.FC = () => {
     closeSecurityModal();
   }, [closeSecurityModal]);
 
-  // Auto-focus and keyboard capture (Digits 0-9, Backspace, Enter, Escape)
   useEffect(() => {
     if (!securityModal.isOpen) return;
 
@@ -133,7 +131,6 @@ export const SecurityPinModal: React.FC = () => {
 
   if (!securityModal.isOpen) return null;
 
-  // Demo auto-fill PIN
   const handleQuickFillPin = () => {
     if (isLockedOut) return;
     setPin('1234');
@@ -142,59 +139,46 @@ export const SecurityPinModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md rounded-3xl glass-panel border border-slate-700/80 shadow-2xl p-6 sm:p-7 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0A0A0A]/50 animate-fadeIn">
+      <div className="relative w-full max-w-md rounded-xl bg-[#F8F7F4] border border-[#0A0A0A] p-6 overflow-hidden text-[#0A0A0A] shadow-2xl">
         
-        {/* Modal Top Bar */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-800">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between pb-3.5 border-b border-[#E5E3DD]">
           <div className="flex items-center gap-2.5">
-            <div className={cn(
-              "p-2.5 rounded-2xl border",
-              isOpening
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
-                : "bg-rose-500/20 border-rose-500/40 text-rose-400"
-            )}>
+            <div className="p-2 rounded-lg border border-[#E5E3DD] bg-white text-[#0A0A0A]">
               {isOpening ? <RotateCcw className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
             </div>
             <div>
-              <h3 className="font-display font-bold text-slate-100 text-lg flex items-center gap-2">
-                2-Step Actuator Authorization
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                  ATM PIN PAD
+              <h3 className="font-mono font-bold text-[#0A0A0A] text-base flex items-center gap-2">
+                2-Step Actuator Auth
+                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-white border border-[#E5E3DD] text-neutral-700">
+                  PIN PAD
                 </span>
               </h3>
-              <p className="text-xs text-slate-400">Security Clearance Required for Valve Actuation</p>
+              <p className="text-xs font-mono text-neutral-500">Security Clearance Required</p>
             </div>
           </div>
 
           <button
             onClick={handleClose}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-neutral-500 hover:text-[#0A0A0A] hover:bg-white transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Action Summary Banner */}
-        <div className={cn(
-          "my-4 p-3.5 rounded-2xl border text-xs leading-relaxed transition-all",
-          isOpening
-            ? "bg-emerald-950/40 border-emerald-800/80 text-emerald-200"
-            : "bg-rose-950/40 border-rose-800/80 text-rose-200"
-        )}>
+        <div className="my-4 p-3 rounded-lg border border-[#E5E3DD] bg-white text-xs leading-relaxed font-mono">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className={cn(
-              "w-4 h-4 shrink-0 mt-0.5",
-              isOpening ? "text-emerald-400" : "text-rose-400"
-            )} />
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#0A0A0A]" />
             <div>
-              <span className="font-bold uppercase tracking-wider block">
+              <span className="font-bold uppercase tracking-wider block text-[#0A0A0A]">
                 {isOpening ? 'Request: Open Solenoid Gas Valve' : 'Request: Emergency Manual Cutoff'}
               </span>
-              <p className="mt-1 text-slate-300 leading-normal">
+              <p className="mt-1 text-neutral-600 leading-normal">
                 {isOpening
-                  ? `You are requesting to RE-OPEN the pressurized LPG manifold. Current sensor telemetry is ${gasReading.ppm} PPM. Verify line integrity before confirming.`
-                  : 'You are requesting to ISOLATE the gas supply line. All downstream combustion equipment will lose fuel pressure immediately.'}
+                  ? `Re-opening pressurized manifold. Current telemetry: ${gasReading.ppm} PPM.`
+                  : 'Isolating gas supply line immediately.'}
               </p>
             </div>
           </div>
@@ -203,16 +187,16 @@ export const SecurityPinModal: React.FC = () => {
         {/* PIN Input & Keypad Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="text-center">
-            <div className="flex items-center justify-between text-xs font-mono uppercase text-slate-400 mb-2">
+            <div className="flex items-center justify-between text-xs font-mono uppercase text-neutral-500 mb-2">
               <span className="flex items-center gap-1">
-                <KeyRound className="w-3.5 h-3.5 text-cyan-400" /> Enter 4-Digit Security PIN
+                <KeyRound className="w-3.5 h-3.5 text-[#0A0A0A]" /> Enter 4-Digit PIN
               </span>
               <button
                 type="button"
                 onClick={handleQuickFillPin}
                 disabled={isLockedOut}
                 className={cn(
-                  "underline font-semibold text-cyan-400 hover:text-cyan-300 transition-colors",
+                  "underline font-semibold text-[#0A0A0A] hover:text-neutral-600 transition-colors",
                   isLockedOut && "opacity-40 cursor-not-allowed"
                 )}
                 title="Click to auto-fill default demo PIN"
@@ -221,11 +205,10 @@ export const SecurityPinModal: React.FC = () => {
               </button>
             </div>
 
-            {/* Masked Dot Indicators Container (with Error Shake) */}
+            {/* Masked Dot Indicators */}
             <div className={cn(
-              "flex items-center justify-center gap-3.5 my-3 p-3 rounded-2xl bg-slate-900/80 border border-slate-800 transition-all",
-              isShaking && "animate-pin-shake border-rose-500 bg-rose-950/30",
-              isLockedOut && "border-amber-500/50 bg-amber-950/20"
+              "flex items-center justify-center gap-3.5 my-3 p-3 rounded-lg bg-white border border-[#E5E3DD] transition-all",
+              isShaking && "animate-pin-shake border-[#0A0A0A]"
             )}>
               {[0, 1, 2, 3].map((idx) => {
                 const isFilled = pin.length > idx;
@@ -233,43 +216,42 @@ export const SecurityPinModal: React.FC = () => {
                   <div
                     key={idx}
                     className={cn(
-                      "w-12 h-14 rounded-2xl border-2 flex items-center justify-center transition-all duration-200 select-none",
+                      "w-12 h-14 rounded-lg border-2 flex items-center justify-center transition-all duration-150 select-none",
                       isLockedOut
-                        ? "border-amber-700/60 bg-amber-950/30 text-amber-500"
+                        ? "border-neutral-300 bg-[#F3F2EE] text-neutral-400"
                         : isFilled
-                        ? "border-cyan-400 bg-cyan-950/40 text-cyan-300 shadow-lg shadow-cyan-950 scale-105"
-                        : "border-slate-800 bg-slate-950/60 text-slate-600"
+                        ? "border-[#0A0A0A] bg-[#0A0A0A] text-white"
+                        : "border-[#E5E3DD] bg-[#F8F7F4] text-neutral-300"
                     )}
                   >
                     {isFilled ? (
-                      <span className="w-4 h-4 rounded-full bg-cyan-400 shadow-md shadow-cyan-400/80 animate-pulse" />
+                      <span className="w-3.5 h-3.5 rounded-full bg-white" />
                     ) : (
-                      <span className="w-2.5 h-2.5 rounded-full bg-slate-800" />
+                      <span className="w-2 h-2 rounded-full bg-neutral-300" />
                     )}
                   </div>
                 );
               })}
             </div>
 
-            {/* Error Message or Lockout Countdown Badge */}
             {isLockedOut ? (
-              <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-mono flex items-center justify-center gap-2 animate-pulse mt-2">
-                <Clock className="w-4 h-4 text-amber-400" />
+              <div className="p-2.5 rounded-lg bg-[#0A0A0A] border border-[#0A0A0A] text-white text-xs font-mono flex items-center justify-center gap-2 mt-2">
+                <Clock className="w-4 h-4" />
                 <span>Security Lockout Active: {lockoutSeconds}s remaining</span>
               </div>
             ) : errorMessage ? (
-              <p className="text-xs text-rose-400 font-medium mt-1 font-mono flex items-center justify-center gap-1">
+              <p className="text-xs text-[#0A0A0A] font-bold mt-1 font-mono flex items-center justify-center gap-1">
                 <ShieldAlert className="w-3.5 h-3.5" />
                 {errorMessage}
               </p>
             ) : (
-              <p className="text-[11px] text-slate-400 font-mono mt-1">
-                Use ATM Keypad buttons below or keyboard numpad (0–9)
+              <p className="text-[11px] text-neutral-500 font-mono mt-1">
+                Use Keypad buttons below or keyboard numpad (0–9)
               </p>
             )}
           </div>
 
-          {/* ATM-Style Interactive Numerical Keypad */}
+          {/* Interactive Numerical Keypad */}
           <div className="grid grid-cols-3 gap-2 max-w-xs mx-auto">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((digit) => (
               <button
@@ -278,10 +260,10 @@ export const SecurityPinModal: React.FC = () => {
                 disabled={isLockedOut}
                 onClick={() => handleKeyPress(digit)}
                 className={cn(
-                  "h-12 rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 font-mono font-bold text-lg transition-all active:scale-95 shadow-sm select-none",
+                  "h-12 rounded-lg bg-white border border-[#E5E3DD] text-[#0A0A0A] font-mono font-bold text-lg transition-colors active:scale-95 select-none",
                   isLockedOut
-                    ? "opacity-40 cursor-not-allowed text-slate-600"
-                    : "hover:bg-slate-800 hover:border-slate-700 hover:text-cyan-300"
+                    ? "opacity-40 cursor-not-allowed text-neutral-400"
+                    : "hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A]"
                 )}
               >
                 {digit}
@@ -293,10 +275,8 @@ export const SecurityPinModal: React.FC = () => {
               disabled={isLockedOut}
               onClick={handleClear}
               className={cn(
-                "h-12 rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-400 font-mono text-xs uppercase font-bold transition-all active:scale-95 select-none",
-                isLockedOut
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-slate-800 hover:text-slate-200"
+                "h-12 rounded-lg bg-[#F3F2EE] border border-[#E5E3DD] text-neutral-600 font-mono text-xs uppercase font-bold transition-colors active:scale-95 select-none",
+                isLockedOut ? "opacity-40 cursor-not-allowed" : "hover:bg-white hover:text-[#0A0A0A]"
               )}
             >
               Clear
@@ -307,10 +287,10 @@ export const SecurityPinModal: React.FC = () => {
               disabled={isLockedOut}
               onClick={() => handleKeyPress('0')}
               className={cn(
-                "h-12 rounded-2xl bg-slate-900 border border-slate-800 text-slate-100 font-mono font-bold text-lg transition-all active:scale-95 select-none",
+                "h-12 rounded-lg bg-white border border-[#E5E3DD] text-[#0A0A0A] font-mono font-bold text-lg transition-colors active:scale-95 select-none",
                 isLockedOut
-                  ? "opacity-40 cursor-not-allowed text-slate-600"
-                  : "hover:bg-slate-800 hover:border-slate-700 hover:text-cyan-300"
+                  ? "opacity-40 cursor-not-allowed text-neutral-400"
+                  : "hover:bg-[#0A0A0A] hover:text-white hover:border-[#0A0A0A]"
               )}
             >
               0
@@ -321,10 +301,8 @@ export const SecurityPinModal: React.FC = () => {
               disabled={isLockedOut}
               onClick={handleDelete}
               className={cn(
-                "h-12 rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-400 flex items-center justify-center transition-all active:scale-95 select-none",
-                isLockedOut
-                  ? "opacity-40 cursor-not-allowed"
-                  : "hover:bg-slate-800 hover:text-slate-200"
+                "h-12 rounded-lg bg-[#F3F2EE] border border-[#E5E3DD] text-neutral-600 flex items-center justify-center transition-colors active:scale-95 select-none",
+                isLockedOut ? "opacity-40 cursor-not-allowed" : "hover:bg-white hover:text-[#0A0A0A]"
               )}
               title="Backspace"
             >
@@ -332,12 +310,11 @@ export const SecurityPinModal: React.FC = () => {
             </button>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex items-center gap-3 pt-2">
+          <div className="flex items-center gap-3 pt-2 font-mono">
             <button
               type="button"
               onClick={handleClose}
-              className="w-1/2 py-2.5 rounded-2xl border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 font-medium text-sm transition-all"
+              className="w-1/2 py-2.5 rounded-lg border border-[#D8D5CE] bg-white hover:bg-[#F3F2EE] text-[#0A0A0A] font-medium text-xs transition-colors"
             >
               Cancel
             </button>
@@ -346,16 +323,14 @@ export const SecurityPinModal: React.FC = () => {
               type="submit"
               disabled={pin.length !== 4 || isLockedOut}
               className={cn(
-                "w-1/2 py-2.5 rounded-2xl font-medium text-sm flex items-center justify-center gap-2 transition-all shadow-md select-none",
+                "w-1/2 py-2.5 rounded-lg font-bold text-xs flex items-center justify-center gap-2 transition-colors select-none border",
                 pin.length === 4 && !isLockedOut
-                  ? isOpening
-                    ? "bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-950 border border-emerald-400/40 active:scale-98"
-                    : "bg-rose-600 hover:bg-rose-500 text-white shadow-rose-950 border border-rose-400/40 active:scale-98"
-                  : "bg-slate-800 text-slate-500 border border-slate-800 cursor-not-allowed"
+                  ? "bg-[#0A0A0A] hover:bg-neutral-800 text-white border-[#0A0A0A]"
+                  : "bg-[#F3F2EE] text-neutral-400 border-[#E5E3DD] cursor-not-allowed"
               )}
             >
               <Check className="w-4 h-4" />
-              <span>Confirm & Authorize</span>
+              <span>Confirm &amp; Authorize</span>
             </button>
           </div>
         </form>

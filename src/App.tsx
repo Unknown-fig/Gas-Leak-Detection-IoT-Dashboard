@@ -13,13 +13,13 @@ import { DiagnosticsModal } from '@/components/DiagnosticsModal';
 import { cn } from '@/lib/utils';
 
 const DashboardContent: React.FC = () => {
-  const { gasReading } = useIoT();
+  const { gasReading, device } = useIoT();
   const isCritical = gasReading.hazardLevel === 'CRITICAL';
 
   return (
     <div className={cn(
-      "min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans transition-colors duration-500",
-      isCritical && "border-t-4 border-rose-500"
+      "min-h-screen bg-[#F8F7F4] text-[#0A0A0A] flex flex-col font-sans transition-colors duration-200",
+      isCritical && "border-t-4 border-[#0A0A0A]"
     )}>
       {/* 1. Critical Alarm Banner */}
       <CriticalAlertBanner />
@@ -28,10 +28,10 @@ const DashboardContent: React.FC = () => {
       <Header />
 
       {/* 3. Main Dashboard Body */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
         
         {/* Top Split Row: Gas Hero Radial Gauge & Solenoid Valve Actuator Card */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-7">
             <GasHeroWidget />
           </div>
@@ -40,17 +40,17 @@ const DashboardContent: React.FC = () => {
           </div>
         </section>
 
-        {/* Environmental Telemetry (DHT22 Temp, Humidity, Rs/Ro Ratio, HVAC Exhaust Fan) */}
+        {/* High-Density Hardware Bus Telemetry Strip */}
         <section>
           <EnvironmentalCards />
         </section>
 
-        {/* Real-Time Telemetry Trend Graph (recharts dual-axis with 650 PPM cutoff threshold) */}
+        {/* Real-Time Telemetry Trend Graph */}
         <section>
           <TelemetryChart />
         </section>
 
-        {/* Incident Audit Log Table with CSV Export */}
+        {/* Incident Audit Log Table */}
         <section>
           <IncidentAuditLog />
         </section>
@@ -58,14 +58,14 @@ const DashboardContent: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-4 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <footer className="border-t border-[#E5E3DD] bg-[#F8F7F4] py-4 text-xs text-neutral-600">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 font-mono">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span>ESP32 Hardware Node #01 • Industrial Safety Integrity Level (SIL-2 Rated Protocol)</span>
+            <span className="w-2 h-2 rounded-full bg-[#0A0A0A]"></span>
+            <span className="text-[#0A0A0A] font-medium">{device.deviceId} • Industrial Safety Integrity Level (SIL-2)</span>
           </div>
-          <div className="font-mono text-slate-400">
-            MQTT v5 TLS 1.3 • AES-256 Payload • Firmware v2.4.1-ota
+          <div className="text-neutral-500">
+            MQTT v5 TLS 1.3 • {device.firmwareVersion}
           </div>
         </div>
       </footer>

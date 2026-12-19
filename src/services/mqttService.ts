@@ -1,9 +1,13 @@
 import mqtt, { type MqttClient } from 'mqtt';
+import type { BuzzerToneMode } from '@/types/iot';
 
 export interface Esp32TelemetryPayload {
   deviceId: string;
   timestamp: string;
   gasPpm: number;
+  adcRaw?: number;
+  mq2Dout?: boolean;
+  buzzerMode?: BuzzerToneMode;
   rateOfChange?: number;
   temperature: number;
   humidity: number;
@@ -15,7 +19,7 @@ export interface Esp32TelemetryPayload {
 }
 
 export interface SolenoidCommandPayload {
-  command: 'CUTOFF' | 'OPEN' | 'PING';
+  command: 'CUTOFF' | 'OPEN' | 'PING' | 'TEST' | `MODE:${BuzzerToneMode}`;
   authorizedBy: string;
   timestamp: string;
   pinVerified: boolean;
@@ -37,47 +41,71 @@ class MqttService {
   private commandTopic: string =
     import.meta.env.VITE_MQTT_TOPIC_COMMAND || 'esp32/gas/sentinel/solenoid/command';
 
+  private safelyDisposeClient(client: MqttClient) {
+    client.removeAllListeners();
+    // Keep a no-op error listener so late async timers (e.g. connack timeout) never throw Uncaught Error
+    client.on('error', () => {});
+    client.end(true);
+  }
+
   public connect(customBrokerUrl?: string) {
     if (this.client) {
-      this.client.end(true);
+      const prevClient = this.client;
+      this.client = null;
+      this.isConnected = false;
+      this.safelyDisposeClient(prevClient);
     }
 
     const url = customBrokerUrl || this.brokerUrl;
     const clientId = `sentinel_${Math.random().toString(16).slice(2, 10)}`;
 
     try {
-      this.client = mqtt.connect(url, {
+      const client = mqtt.connect(url, {
         clientId,
         clean: true,
-        connectTimeout: 5000,
-        reconnectPeriod: 3000,
+        keepalive: 10,
+        connectTimeout: 10000,
+        reconnectPeriod: 2000,
+        resubscribe: true,
       });
+      this.client = client;
 
-      this.client.on('connect', () => {
+      client.on('connect', () => {
+        if (this.client !== client) return;
         this.isConnected = true;
         this.notifyStatus('CONNECTED');
-        this.client?.subscribe(this.telemetryTopic, { qos: 1 }, (err) => {
+        client.subscribe(this.telemetryTopic, { qos: 1 }, (err) => {
           if (err) {
             console.error('MQTT subscribe error:', err);
           }
         });
       });
 
-      this.client.on('reconnect', () => {
+      client.on('reconnect', () => {
+        if (this.client !== client) return;
         this.notifyStatus('RECONNECTING');
       });
 
-      this.client.on('offline', () => {
+      client.on('close', () => {
+        if (this.client !== client) return;
+        this.isConnected = false;
+        this.notifyStatus('RECONNECTING');
+      });
+
+      client.on('offline', () => {
+        if (this.client !== client) return;
         this.isConnected = false;
         this.notifyStatus('OFFLINE');
       });
 
-      this.client.on('error', (err) => {
+      client.on('error', (err) => {
+        if (this.client !== client) return;
         console.warn('MQTT Connection Warning:', err.message);
         this.notifyStatus('ERROR');
       });
 
-      this.client.on('message', (topic, payload) => {
+      client.on('message', (topic, payload) => {
+        if (this.client !== client) return;
         if (topic === this.telemetryTopic) {
           try {
             const parsed: Esp32TelemetryPayload = JSON.parse(payload.toString());
@@ -95,14 +123,18 @@ class MqttService {
 
   public disconnect() {
     if (this.client) {
-      this.client.end(true);
+      const prevClient = this.client;
       this.client = null;
       this.isConnected = false;
+      this.safelyDisposeClient(prevClient);
       this.notifyStatus('OFFLINE');
     }
   }
 
-  public publishSolenoidCommand(command: 'CUTOFF' | 'OPEN', authorizedBy: string = 'Console Operator') {
+  public publishSolenoidCommand(
+    command: 'CUTOFF' | 'OPEN' | 'TEST' | `MODE:${BuzzerToneMode}`,
+    authorizedBy: string = 'Console Operator'
+  ) {
     if (!this.client || !this.isConnected) {
       console.info(`[MQTT Standby] Solenoid ${command} executed locally (Simulated Mode).`);
       return;

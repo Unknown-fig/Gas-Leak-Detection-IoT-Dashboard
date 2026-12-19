@@ -11,6 +11,7 @@ import type {
   TimeframeSelection,
   SimulatorPreset,
   TransportMode,
+  BuzzerToneMode,
 } from '@/types/iot';
 import { generateInitialTelemetryHistory, INITIAL_INCIDENT_LOGS, exportTelemetryHistoryToCSV } from '@/utils/mockData';
 import { audioAlertEngine } from '@/utils/audioAlert';
@@ -73,6 +74,9 @@ interface IoTContextType {
   isSoundMuted: boolean;
   toggleSoundMuted: () => void;
   testPiezoSiren: () => void;
+  testHardwareBuzzer: () => void;
+  buzzerMode: BuzzerToneMode;
+  setBuzzerMode: (mode: BuzzerToneMode) => void;
 
   // Transport & Connection Fallback
   transportMode: TransportMode;
@@ -143,6 +147,7 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const prevPpmRef = useRef<number>(124);
   const prevTimeRef = useRef<number>(Date.now());
   const smoothedRocRef = useRef<number>(0);
+  const prevHazardRef = useRef<GasHazardLevel>('SAFE');
 
   // 2. Valve Telemetry
   const [valve, setValve] = useState<ValveTelemetry>({
@@ -236,6 +241,8 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Audio & Notification State
   const [isSoundMuted, setIsSoundMuted] = useState<boolean>(true);
+  const [buzzerMode, setBuzzerModeState] = useState<BuzzerToneMode>('AUTO');
+  const lastBuzzerModeChangeRef = useRef<number>(0);
 
   // Security Modal State
   const [securityModal, setSecurityModal] = useState<SecurityModalState>({
@@ -266,21 +273,30 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return 'SAFE';
   };
 
-  // Watchdog timer: checks every 1s for heartbeat and stale packet threshold (> 8s)
+  const lastReconnectAttemptRef = useRef<number>(0);
+
+  // Watchdog timer: checks every 1s for heartbeat, stale threshold (> 8s), and auto-recovers stalled MQTT
   useEffect(() => {
     const timer = setInterval(() => {
       const now = Date.now();
       const diffMs = now - device.lastPacketTimestamp;
 
+      // If no packet for > 8s while in MQTT mode, actively trigger WebSocket reconnect (every 10s cooldown)
+      if (
+        device.transportMode === 'MQTT_WSS' &&
+        diffMs > 8000 &&
+        now - lastReconnectAttemptRef.current > 10000
+      ) {
+        lastReconnectAttemptRef.current = now;
+        mqttService.connect();
+      }
+
       setDevice((prev) => {
         let connStatus = prev.connectionStatus;
-        if (connStatus !== 'OFFLINE') {
-          // If no packet for > 8s, transition to STALE
-          if (diffMs > 8000) {
-            connStatus = 'STALE';
-          } else {
-            connStatus = 'ONLINE';
-          }
+        if (diffMs <= 8000) {
+          connStatus = 'ONLINE';
+        } else if (connStatus !== 'OFFLINE') {
+          connStatus = 'STALE';
         }
 
         return {
@@ -292,7 +308,7 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [device.lastPacketTimestamp]);
+  }, [device.lastPacketTimestamp, device.transportMode]);
 
   // Warmup countdown timer
   useEffect(() => {
@@ -330,7 +346,7 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Update telemetry and auto-cutoff logic
-  const updatePpmValue = useCallback((newPpm: number) => {
+  const updatePpmValue = useCallback((newPpm: number, hardwareMeta?: { adcRaw?: number; isUno?: boolean; deviceId?: string }) => {
     const clampedPpm = Math.max(0, Math.min(2000, Math.round(newPpm)));
     const now = Date.now();
     const dtSeconds = Math.max(0.5, (now - prevTimeRef.current) / 1000);
@@ -350,8 +366,13 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (hazard === 'CRITICAL') fanSpeed = 100;
     else if (hazard === 'WARNING') fanSpeed = 65;
 
-    const adcRaw = Math.min(4095, Math.max(0, Math.round(clampedPpm * 1.85 + 320)));
-    const sensorVoltage = parseFloat(((adcRaw / 4095) * 3.3).toFixed(2));
+    const isUno = hardwareMeta?.isUno ?? device.deviceId.startsWith('ARDUINO');
+    const maxAdc = isUno ? 1023 : 4095;
+    const vRef = isUno ? 5.0 : 3.3;
+    const adcRaw = typeof hardwareMeta?.adcRaw === 'number'
+      ? Math.min(maxAdc, Math.max(0, Math.round(hardwareMeta.adcRaw)))
+      : Math.min(maxAdc, Math.max(0, Math.round(clampedPpm * (isUno ? 0.62 : 1.85) + (isUno ? 34 : 320))));
+    const sensorVoltage = parseFloat(((adcRaw / maxAdc) * vRef).toFixed(2));
 
     setEnv((prev) => ({
       ...prev,
@@ -375,50 +396,50 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
     });
 
-    if (hazard === 'CRITICAL') {
+    const wasCritical = prevHazardRef.current === 'CRITICAL';
+    prevHazardRef.current = hazard;
+
+    if (hazard === 'CRITICAL' && !wasCritical) {
       setIsCriticalModalOpen(true);
     }
 
-    // AUTO CUTOFF LOGIC: If PPM >= 650, automatically trip valve
-    setValve((prevValve) => {
-      if (clampedPpm >= CRITICAL_THRESHOLD && prevValve.status === 'OPEN') {
-        const tripLatency = 110 + Math.floor(Math.random() * 25);
-        audioAlertEngine.playValveActuationSound(false);
-        mqttService.publishSolenoidCommand('CUTOFF', 'ESP32 Autonomous Safety Trip');
+    // AUTO CUTOFF LOGIC: If PPM >= 650, automatically trip valve (side effects outside setValve updater)
+    if (clampedPpm >= CRITICAL_THRESHOLD && valve.status === 'OPEN') {
+      const tripLatency = 110 + Math.floor(Math.random() * 25);
+      audioAlertEngine.playValveActuationSound(false);
+      mqttService.publishSolenoidCommand('CUTOFF', 'Autonomous Safety Trip');
 
-        notificationManager.sendHazardNotification(
-          'CRITICAL GAS LEAK HAZARD',
-          `LPG concentration breached ${clampedPpm} PPM! Solenoid valve cut off fuel supply.`,
-          true
-        );
+      notificationManager.sendHazardNotification(
+        'CRITICAL GAS LEAK HAZARD',
+        `LPG concentration breached ${clampedPpm} PPM! Solenoid valve cut off fuel supply.`,
+        true
+      );
 
-        const newIncident: IncidentEvent = {
-          id: `INC-${Date.now().toString().slice(-4)}`,
-          timestamp: new Date().toISOString(),
-          ppmPeak: clampedPpm,
-          hazardLevel: 'CRITICAL',
-          valveResponse: 'TRIPPED_CUTOFF',
-          acknowledged: false,
-          location: 'Kitchen Header / Solenoid Valve Station',
-          durationSeconds: 15,
-        };
+      const newIncident: IncidentEvent = {
+        id: `INC-${Date.now().toString().slice(-4)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+        timestamp: new Date().toISOString(),
+        ppmPeak: clampedPpm,
+        hazardLevel: 'CRITICAL',
+        valveResponse: 'TRIPPED_CUTOFF',
+        acknowledged: false,
+        location: 'Kitchen Header / Solenoid Valve Station',
+        durationSeconds: 15,
+      };
 
-        setIncidents((prevInc) => [newIncident, ...prevInc]);
+      setIncidents((prevInc) => [newIncident, ...prevInc]);
 
-        return {
-          ...prevValve,
-          status: 'CLOSED',
-          actuationStage: 'VERIFIED',
-          isAutoTripped: true,
-          tripLatencyMs: tripLatency,
-          lastActuatedAt: new Date().toLocaleTimeString(),
-          pressureLinePsi: 0.4,
-          totalTripsCount: prevValve.totalTripsCount + 1,
-          mechanicalRelayState: 'DEENERGIZED_ISOLATED',
-        };
-      }
-      return prevValve;
-    });
+      setValve((prevValve) => ({
+        ...prevValve,
+        status: 'CLOSED',
+        actuationStage: 'VERIFIED',
+        isAutoTripped: true,
+        tripLatencyMs: tripLatency,
+        lastActuatedAt: new Date().toLocaleTimeString(),
+        pressureLinePsi: 0.4,
+        totalTripsCount: prevValve.totalTripsCount + 1,
+        mechanicalRelayState: 'DEENERGIZED_ISOLATED',
+      }));
+    }
 
     // Tab title alert and sound handling
     if (hazard === 'CRITICAL') {
@@ -436,9 +457,10 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const rtt = Math.max(12, Math.round(18 + (Math.random() - 0.5) * 4));
     const jitter = parseFloat((2.1 + (Math.random() - 0.5) * 0.8).toFixed(1));
     const payload = JSON.stringify({
-      node_id: "ESP32-GAS-NODE-01",
+      node_id: hardwareMeta?.deviceId || device.deviceId,
       ts: Math.floor(now / 1000),
-      adc_ch34: adcRaw,
+      adc_ch: isUno ? 'A0' : 'CH34',
+      adc_raw: adcRaw,
       ppm: clampedPpm,
       v_sensor: sensorVoltage,
       rs_ro: parseFloat((1.14 - (clampedPpm / 2000) * 0.45).toFixed(2)),
@@ -450,7 +472,7 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDevice((prev) => ({
       ...prev,
       lastPacketTimestamp: now,
-      connectionStatus: prev.connectionStatus === 'STALE' ? 'ONLINE' : prev.connectionStatus,
+      connectionStatus: 'ONLINE',
       diagnostics: {
         ...prev.diagnostics,
         pingRttMs: rtt,
@@ -520,6 +542,11 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearInterval(interval);
   }, [isLiveStreaming, updatePpmValue, valve.status]);
 
+  const updatePpmValueRef = useRef(updatePpmValue);
+  useEffect(() => {
+    updatePpmValueRef.current = updatePpmValue;
+  }, [updatePpmValue]);
+
   // Live MQTT Telemetry Subscription (Streams from bridge.py / Arduino / ESP32)
   useEffect(() => {
     mqttService.connect();
@@ -529,6 +556,8 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       // Real hardware packet received: pause synthetic drift so real sensor has priority
       setIsLiveStreaming(false);
+
+      const isUno = Boolean(telemetry.deviceId && telemetry.deviceId.startsWith('ARDUINO'));
 
       if (telemetry.deviceId) {
         setDevice((prev) => ({
@@ -541,7 +570,11 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       if (typeof telemetry.gasPpm === 'number') {
-        updatePpmValue(telemetry.gasPpm);
+        updatePpmValueRef.current(telemetry.gasPpm, {
+          adcRaw: telemetry.adcRaw,
+          isUno,
+          deviceId: telemetry.deviceId,
+        });
       }
 
       if (typeof telemetry.temperature === 'number' || typeof telemetry.humidity === 'number') {
@@ -562,24 +595,48 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           mechanicalRelayState: nextStatus === 'OPEN' ? 'ENERGIZED_NOMINAL' : 'DEENERGIZED_ISOLATED',
         }));
       }
+
+      if (telemetry.buzzerMode && Date.now() - lastBuzzerModeChangeRef.current > 2000) {
+        setBuzzerModeState(telemetry.buzzerMode);
+        audioAlertEngine.setToneMode(telemetry.buzzerMode);
+      }
     });
 
     const unsubStatus = mqttService.onStatusChange((status) => {
       setDevice((prev) => ({
         ...prev,
-        connectionStatus: status === 'CONNECTED' ? 'ONLINE' : status === 'RECONNECTING' ? 'RECONNECTING' : prev.connectionStatus,
+        connectionStatus:
+          status === 'CONNECTED'
+            ? prev.lastPacketTimestamp && Date.now() - prev.lastPacketTimestamp <= 8000
+              ? 'ONLINE'
+              : prev.connectionStatus
+            : status === 'RECONNECTING'
+            ? 'RECONNECTING'
+            : prev.connectionStatus,
       }));
     });
 
+    const handleOnline = () => {
+      lastReconnectAttemptRef.current = Date.now();
+      mqttService.connect();
+    };
+    window.addEventListener('online', handleOnline);
+
     return () => {
+      window.removeEventListener('online', handleOnline);
       unsubTelemetry();
       unsubStatus();
     };
-  }, [updatePpmValue]);
+  }, []);
 
   // Fail-Safe Hold-to-Actuate Cutoff Logic (1.5-second hold)
   const startHoldToCutoff = () => {
     if (valve.status === 'CLOSED') return;
+
+    if (holdTimerRef.current !== null) {
+      clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
 
     setHoldProgress(0);
     setValve((prev) => ({ ...prev, actuationStage: 'HOLDING' }));
@@ -611,6 +668,7 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             pressureLinePsi: 0.3,
             lastActuatedAt: new Date().toLocaleTimeString(),
             totalTripsCount: prev.totalTripsCount + 1,
+            mechanicalRelayState: 'DEENERGIZED_ISOLATED',
           }));
 
           setIncidents((prev) => [
@@ -777,6 +835,17 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     audioAlertEngine.testPiezoBuzzer();
   };
 
+  const testHardwareBuzzer = () => {
+    mqttService.publishSolenoidCommand('TEST', 'Hardware Buzzer Diagnostic');
+  };
+
+  const setBuzzerMode = (mode: BuzzerToneMode) => {
+    lastBuzzerModeChangeRef.current = Date.now();
+    setBuzzerModeState(mode);
+    audioAlertEngine.setToneMode(mode);
+    mqttService.publishSolenoidCommand(`MODE:${mode}`, 'Operator Tone Mode Selection');
+  };
+
   const toggleTransportMode = () => {
     setDevice((prev) => {
       const nextMode: TransportMode = prev.transportMode === 'MQTT_WSS' ? 'LOCAL_REST' : 'MQTT_WSS';
@@ -875,6 +944,9 @@ export const IoTProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isSoundMuted,
         toggleSoundMuted,
         testPiezoSiren,
+        testHardwareBuzzer,
+        buzzerMode,
+        setBuzzerMode,
         transportMode: device.transportMode,
         toggleTransportMode,
         setTransportMode,

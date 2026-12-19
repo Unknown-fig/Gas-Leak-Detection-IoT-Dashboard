@@ -4,9 +4,11 @@
 class SafetyAudioEngine {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
+  private toneMode: 'AUTO' | 'SIREN' | 'PULSE' | 'STEADY' | 'MUTE' = 'AUTO';
   private alarmOsc: OscillatorNode | null = null;
   private alarmGain: GainNode | null = null;
   private lfoOsc: OscillatorNode | null = null;
+  private pulseInterval: number | null = null;
   private isAlarmPlaying: boolean = false;
 
   private initContext() {
@@ -25,6 +27,16 @@ class SafetyAudioEngine {
     this.isMuted = muted;
     if (muted) {
       this.stopCriticalAlarm();
+    }
+  }
+
+  public setToneMode(mode: 'AUTO' | 'SIREN' | 'PULSE' | 'STEADY' | 'MUTE') {
+    this.toneMode = mode;
+    if (mode === 'MUTE') {
+      this.stopCriticalAlarm();
+    } else if (this.isAlarmPlaying) {
+      this.stopCriticalAlarm();
+      this.startCriticalAlarm();
     }
   }
 
@@ -178,49 +190,60 @@ class SafetyAudioEngine {
     } catch {}
   }
 
-  // ESP32 Hardware Piezo Buzzer on GPIO 19 Warble Siren
-  // Resonant frequency peak at 2.8 kHz with rapid ~6.5 Hz alternating warble
+  // ESP32 / Arduino Hardware Piezo Buzzer Alarm respecting Tone Mode (AUTO | SIREN | PULSE | STEADY | MUTE)
   public startCriticalAlarm() {
-    if (this.isMuted || this.isAlarmPlaying) return;
+    if (this.isMuted || this.toneMode === 'MUTE' || this.isAlarmPlaying) return;
     this.initContext();
     if (!this.ctx) return;
 
     try {
       this.isAlarmPlaying = true;
       const now = this.ctx.currentTime;
+      const effectiveMode = this.toneMode === 'AUTO' ? 'SIREN' : this.toneMode;
 
       this.alarmOsc = this.ctx.createOscillator();
       this.alarmGain = this.ctx.createGain();
-
-      // Piezo buzzer characteristic: harsh square/sawtooth wave
       this.alarmOsc.type = 'square';
-      this.alarmOsc.frequency.setValueAtTime(2800, now);
 
-      // ESP32 GPIO 19 piezo warble LFO (modulates 2400Hz - 3200Hz at 6.5 Hz)
-      this.lfoOsc = this.ctx.createOscillator();
-      this.lfoOsc.type = 'sawtooth';
-      this.lfoOsc.frequency.value = 6.5; // 6.5 Hz warble rate
-
-      const lfoGain = this.ctx.createGain();
-      lfoGain.gain.value = 400; // ±400 Hz sweep (2400Hz to 3200Hz)
-
-      this.lfoOsc.connect(lfoGain);
-      lfoGain.connect(this.alarmOsc.frequency);
-
-      // Volume envelope
-      this.alarmGain.gain.setValueAtTime(0.16, now);
+      if (effectiveMode === 'SIREN') {
+        this.alarmOsc.frequency.setValueAtTime(2400, now);
+        this.lfoOsc = this.ctx.createOscillator();
+        this.lfoOsc.type = 'sawtooth';
+        this.lfoOsc.frequency.value = 6.5;
+        const lfoGain = this.ctx.createGain();
+        lfoGain.gain.value = 400;
+        this.lfoOsc.connect(lfoGain);
+        lfoGain.connect(this.alarmOsc.frequency);
+        this.alarmGain.gain.setValueAtTime(0.14, now);
+        this.lfoOsc.start(now);
+      } else if (effectiveMode === 'PULSE') {
+        this.alarmOsc.frequency.setValueAtTime(2200, now);
+        this.alarmGain.gain.setValueAtTime(0.14, now);
+        let on = true;
+        this.pulseInterval = window.setInterval(() => {
+          if (!this.ctx || !this.alarmGain) return;
+          on = !on;
+          this.alarmGain.gain.setValueAtTime(on ? 0.14 : 0.0001, this.ctx.currentTime);
+        }, 240);
+      } else {
+        // STEADY
+        this.alarmOsc.frequency.setValueAtTime(2400, now);
+        this.alarmGain.gain.setValueAtTime(0.12, now);
+      }
 
       this.alarmOsc.connect(this.alarmGain);
       this.alarmGain.connect(this.ctx.destination);
-
       this.alarmOsc.start(now);
-      this.lfoOsc.start(now);
     } catch {
       this.isAlarmPlaying = false;
     }
   }
 
   public stopCriticalAlarm() {
+    if (this.pulseInterval !== null) {
+      clearInterval(this.pulseInterval);
+      this.pulseInterval = null;
+    }
     if (this.alarmOsc) {
       try {
         this.alarmOsc.stop();
@@ -244,9 +267,13 @@ class SafetyAudioEngine {
     this.isAlarmPlaying = false;
   }
 
-  // Brief 1.2s test blast of the ESP32 GPIO 19 piezo warble
+  // Brief 1.2s test blast matching selected buzzer tone mode
   public testPiezoBuzzer() {
     this.initContext();
+    if (this.toneMode === 'MUTE') {
+      this.stopCriticalAlarm();
+      return;
+    }
     if (this.isAlarmPlaying) {
       this.stopCriticalAlarm();
       return;

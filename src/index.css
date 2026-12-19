@@ -4,12 +4,14 @@
 
 @layer base {
   :root {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 45 20% 97%;
+    --foreground: 0 0% 4%;
   }
 
   body {
-    @apply bg-slate-950 text-slate-100 font-sans;
+    background-color: #F8F7F4;
+    color: #0A0A0A;
+    @apply font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
@@ -21,101 +23,90 @@
   font-feature-settings: "tnum";
 }
 
-/* Custom Industrial Scrollbars */
+/* Minimal Off-White Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: #F8F7F4;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 2px;
+  background: #D4D2CC;
+  border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #A3A19B;
 }
 
 /* ==========================================================================
-   Utilitarian SCADA / Industrial Surface Panels
-   Grounded, solid surfaces with crisp 1px borders — zero neon glow or blur
+   Minimal Off-White & Black Editorial Surfaces (Wispr Flow Style)
    ========================================================================== */
 .scada-panel {
-  background-color: #0f172a;
-  border: 1px solid #1e293b;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+  background-color: #FFFFFF;
+  border: 1px solid #E5E3DD;
+  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.03);
 }
 
 .scada-panel-elevated {
-  background-color: #131d31;
-  border: 1px solid #334155;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
+  background-color: #FFFFFF;
+  border: 1px solid #D8D5CE;
+  box-shadow: 0 2px 6px rgba(10, 10, 10, 0.05);
 }
 
 .scada-panel-inset {
-  background-color: #090e17;
-  border: 1px solid #1e293b;
-  box-shadow: inset 0 1px 2px 0 rgba(0, 0, 0, 0.6);
+  background-color: #F3F2EE;
+  border: 1px solid #E5E3DD;
+  box-shadow: none;
 }
 
 .scada-divider {
-  border-color: #1e293b;
+  border-color: #E5E3DD;
 }
 
-/* Legacy class compatibility aliases mapping to solid matte surfaces */
 .glass-panel {
-  background-color: #0f172a !important;
-  border: 1px solid #1e293b !important;
+  background-color: #FFFFFF !important;
+  border: 1px solid #E5E3DD !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4) !important;
+  box-shadow: 0 1px 2px rgba(10, 10, 10, 0.03) !important;
 }
 
 .glass-panel-subtle {
-  background-color: #0b111e !important;
-  border: 1px solid #1e293b !important;
+  background-color: #F3F2EE !important;
+  border: 1px solid #E5E3DD !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-/* Purged neon glows — mapped to solid, flat industrial borders */
-.glow-emerald {
-  box-shadow: none !important;
-  border-color: #059669 !important;
-}
-
-.glow-amber {
-  box-shadow: none !important;
-  border-color: #d97706 !important;
-}
-
+.glow-emerald,
+.glow-amber,
 .glow-rose {
   box-shadow: none !important;
-  border-color: #e11d48 !important;
+  border-color: #D4D2CC !important;
 }
 
-/* High-Contrast Functional Strobing Crimson Alarm (Only on Critical >= 650 PPM) */
+/* High-Contrast Monochrome Strobing Alarm (Critical >= 650 PPM) */
 @keyframes scada-critical-flash {
   0%, 100% {
-    background-color: #e11d48;
-    color: #ffffff;
+    background-color: #0A0A0A;
+    color: #F8F7F4;
   }
   50% {
-    background-color: #881337;
-    color: #fecdd3;
+    background-color: #FFFFFF;
+    color: #0A0A0A;
   }
 }
 
 .safety-crimson-strobe {
-  animation: scada-critical-flash 0.85s infinite ease-in-out;
+  animation: scada-critical-flash 0.9s infinite ease-in-out;
 }
 
 .emergency-alarm-active {
-  border-color: #e11d48 !important;
+  border-color: #0A0A0A !important;
 }
 
 /* ATM Pin Pad Shake Animation on Error */
@@ -153,7 +144,7 @@
 @media print {
   body {
     background-color: #ffffff !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     font-size: 11pt !important;
   }
 
@@ -173,27 +164,27 @@
   .scada-panel,
   .glass-panel {
     background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #000000 !important;
     box-shadow: none !important;
     backdrop-filter: none !important;
-    color: #0f172a !important;
+    color: #000000 !important;
     break-inside: avoid;
   }
 
   table {
     width: 100% !important;
     border-collapse: collapse !important;
-    color: #0f172a !important;
+    color: #000000 !important;
   }
 
   th, td {
-    border: 1px solid #cbd5e1 !important;
+    border: 1px solid #d4d4d4 !important;
     padding: 6px 8px !important;
-    color: #0f172a !important;
+    color: #000000 !important;
   }
 
   th {
-    background-color: #f1f5f9 !important;
+    background-color: #f5f5f5 !important;
     font-weight: 700 !important;
   }
 }
